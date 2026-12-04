@@ -1,0 +1,221 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  altar        Altar?
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Altar {
+  id        String     @id @default(cuid())
+  ownerId   String     @unique // enforces one altar per user
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  memorials Memorial[]
+}
+
+model Memorial {
+  id          String               @id @default(cuid())
+  altarId     String
+  altar       Altar                @relation(fields: [altarId], references: [id], onDelete: Cascade)
+  name        String
+  birthDate   DateTime?
+  deathDate   DateTime?
+  portraitId  String?              @unique
+  portrait    Photograph?          @relation("MemorialPortrait", fields: [portraitId], references: [id], onDelete: SetNull)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  photographs Photograph[]         @relation("MemorialPhotographs")
+  memories    Memory[]
+  questions   ContextualQuestion[]
+
+  @@index([altarId])
+}
+
+model Photograph {
+  id                 String               @id @default(cuid())
+  memorialId         String
+  memorial           Memorial             @relation("MemorialPhotographs", fields: [memorialId], references: [id], onDelete: Cascade)
+  memorialPortraitOf Memorial?            @relation("MemorialPortrait")
+  storageKey         String               @db.VarChar(1024)
+  mimeType           String
+  sizeBytes          Int
+  status             UploadStatus         @default(UPLOADING)
+  rejectedReason     String?
+  // AI-generated Photo_Description and its provenance metadata (Req 15.10).
+  // All four fields are written together or not at all.
+  description                   String?   @db.VarChar(2000)
+  descriptionModelId            String?
+  descriptionPromptVersion      String?
+  descriptionGeneratedAtUtc     DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  jobs               ProcessingJob[]
+  memories           Memory[]
+  suggestions        MemorySuggestion[]
+  questions          ContextualQuestion[]
+
+  @@index([memorialId])
+  @@index([status])
+}
+
+enum UploadStatus {
+  UPLOADING
+  AVAILABLE
+  REJECTED
+}
+
+model ProcessingJob {
+  id               String             @id @default(cuid())
+  photographId     String
+  photograph       Photograph         @relation(fields: [photographId], references: [id], onDelete: Cascade)
+  status           JobStatus          @default(PENDING)
+  errorMessage     String?            @db.VarChar(500)
+  retryCount       Int                @default(0)
+  nextAttemptAt    DateTime?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  // AI provenance metadata captured on completion (Req 15.10)
+  aiModelId        String?
+  aiPromptVersion  String?
+  aiGeneratedAtUtc DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  suggestions      MemorySuggestion[]
+
+  @@index([photographId])
+  @@index([status])
+  @@index([status, nextAttemptAt])
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model MemorySuggestion {
+  id              String         @id @default(cuid())
+  photographId    String
+  photograph      Photograph     @relation(fields: [photographId], references: [id], onDelete: Cascade)
+  processingJobId String?
+  processingJob   ProcessingJob? @relation(fields: [processingJobId], references: [id], onDelete: SetNull)
+  text            String         @db.VarChar(300)
+  reviewStatus    ReviewStatus   @default(PENDING_REVIEW) // PENDING_REVIEW | REJECTED only
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([photographId])
+  @@index([processingJobId])
+}
+
+model ContextualQuestion {
+  id           String         @id @default(cuid())
+  memorialId   String
+  memorial     Memorial       @relation(fields: [memorialId], references: [id], onDelete: Cascade)
+  photographId String
+  photograph   Photograph     @relation(fields: [photographId], references: [id], onDelete: Cascade)
+  text         String         @db.VarChar(200)
+  status       QuestionStatus @default(OPEN)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  answerMemories Memory[]
+
+  @@index([memorialId])
+  @@index([photographId])
+}
+
+enum QuestionStatus {
+  OPEN
+  SKIPPED
+  ANSWERED
+}
+
+model Memory {
+  id               String              @id @default(cuid())
+  memorialId       String
+  memorial         Memorial            @relation(fields: [memorialId], references: [id], onDelete: Cascade)
+  photographId     String?
+  photograph       Photograph?         @relation(fields: [photographId], references: [id], onDelete: SetNull)
+  sourceQuestionId String?
+  sourceQuestion   ContextualQuestion? @relation(fields: [sourceQuestionId], references: [id], onDelete: SetNull)
+  processingJobId  String?
+  text             String              @db.VarChar(5000)
+  provenance       Provenance
+  reviewStatus     ReviewStatus        @default(PENDING_REVIEW)
+  originalAiText   String?             @db.VarChar(5000)
+  aiModelId        String?
+  aiPromptVersion  String?
+  aiGeneratedAtUtc DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  versions         MemoryVersion[]
+
+  @@index([memorialId])
+  @@index([photographId])
+  @@index([sourceQuestionId])
+  @@index([memorialId, reviewStatus])
+}
+
+enum Provenance {
+  AI_GENERATED
+  FAMILY_PROVIDED
+  FAMILY_EDITED
+  FAMILY_CONFIRMED
+}
+
+enum ReviewStatus {
+  PENDING_REVIEW
+  CONFIRMED
+  REJECTED
+}
+
+model MemoryVersion {
+  id         String     @id @default(cuid())
+  memoryId   String
+  memory     Memory     @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  text       String     @db.VarChar(5000)
+  provenance Provenance
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([memoryId])
+}
+
+model MediaDeletionRetry {
+  id          String    @id @default(cuid())
+  storageKey  String    @db.VarChar(1024)
+  altarId     String?
+  attempts    Int       @default(0)
+  lastAttempt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([attempts])
+}

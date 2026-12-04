@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.kiro
+.env
+.env.*
+!.env.example
+coverage
+out
+*.tsbuildinfo
+npm-debug.log*
+Dockerfile
+docker-compose.yml
+.dockerignore

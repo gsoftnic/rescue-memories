@@ -1,0 +1,341 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens (design steering file, sections 3, 4, 20).
+ * Candle Gold (--color-candle-gold) and Soft Amber are reserved for elements that
+ * represent remembrance, recovered memories, or confirmed family stories.
+ * Do not use them for buttons, links, focus rings, or general chrome.
+ */
+@theme {
+  --color-midnight-indigo: #101728;
+  --color-deep-navy: #182338;
+  --color-muted-blue: #202b40;
+  --color-candle-gold: #b98a45;
+  --color-marigold-orange: #d77c43;
+  --color-soft-amber: #e8b96e;
+  --color-memory-paper: #e9dfce;
+  --color-warm-ivory: #f5f0e7;
+  --color-muted-silver: #b5bdcc;
+  --color-indigo-gray: #354056;
+
+  --font-serif: var(--font-display), Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --font-sans: var(--font-body), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Spacing scale: Tailwind's default 0.25rem step is the only spacing unit. */
+  --spacing: 0.25rem;
+
+  /* Candle fade: a single transition between 300 and 800 ms. */
+  --duration-candle: 500ms;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/* One soft candlelit glow at the top of the page. No other background effects. */
+html {
+  background-color: var(--color-midnight-indigo);
+  background-image: radial-gradient(ellipse 60rem 26rem at 50% -6rem, rgb(232 185 110 / 0.1), transparent 70%);
+  background-repeat: no-repeat;
+  color: var(--color-warm-ivory);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.005em;
+}
+/* Cormorant runs small for its nominal size; lift headings so they stay readable. */
+@layer base {
+  h1 { font-size: 2.5rem; }
+  h2 { font-size: 1.75rem; }
+  h3 { font-size: 1.5rem; }
+  @media (min-width: 40rem) {
+    h1 { font-size: 3.25rem; }
+    h2 { font-size: 2rem; }
+  }
+}
+
+/* Visible focus indicator, at least 3:1 against both indigo and ivory surfaces. */
+:focus-visible {
+  outline: 3px solid var(--color-warm-ivory);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.surface-paper :focus-visible {
+  outline-color: var(--color-midnight-indigo);
+}
+
+/* Interactive controls: 44x44 CSS px minimum touch target. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.375rem;
+    border: 1px solid var(--color-muted-silver);
+    padding: 0.5rem 1.25rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 200ms ease;
+  }
+
+  .btn-primary {
+    background-color: var(--color-warm-ivory);
+    border-color: var(--color-warm-ivory);
+    color: var(--color-midnight-indigo);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-memory-paper);
+  }
+
+  .btn-secondary {
+    background-color: transparent;
+    color: var(--color-warm-ivory);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--color-muted-blue);
+  }
+
+  .nav-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    align-items: center;
+    padding: 0 0.75rem;
+    color: var(--color-warm-ivory);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+/* Photo_Description reveal: 500 ms fade (Req 12.4); instant under reduced motion (Req 12.11). */
+@keyframes description-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.description-reveal {
+  animation: description-fade-in 500ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .description-reveal {
+    animation: none !important;
+  }
+}
+
+.sr-only-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Reduced motion: no transitions or animations (design steering section 13). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* Shared surfaces and fields (design steering section 20: one system for every screen). */
+@layer components {
+  .panel {
+    border: 1px solid var(--color-indigo-gray);
+    border-radius: 0.5rem;
+    background-color: var(--color-deep-navy);
+    padding: 1.5rem;
+    box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.7);
+  }
+  @media (min-width: 40rem) {
+    .panel {
+      padding: 2rem;
+    }
+  }
+
+  .field {
+    min-height: 2.75rem;
+    width: 100%;
+    border-radius: 0.375rem;
+    border: 1px solid var(--color-muted-silver);
+    background-color: var(--color-midnight-indigo);
+    padding: 0.5rem 0.75rem;
+    color: var(--color-warm-ivory);
+  }
+
+  .quiet-summary {
+    display: inline-flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    color: var(--color-muted-silver);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+/* A photograph shown as a printed family artifact: original, uncropped, on archival paper. */
+.photo-print {
+  background-color: var(--color-memory-paper);
+  padding: 0.625rem;
+  border-radius: 2px;
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.25) inset,
+    0 14px 28px -14px rgb(0 0 0 / 0.75);
+}
+.photo-print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 32rem;
+  object-fit: contain;
+  /* Display-only warm restoration. The stored file is never modified (design steering section 16). */
+  transition: filter 1600ms ease-in-out;
+}
+/* While recovery is still running the print looks faded. It warms once ProcessingStatus reports a description. */
+.artifact:has([data-recovery="pending"]) .photo-print img {
+  filter: sepia(0.45) saturate(0.55) brightness(0.88);
+}
+
+/* Altar niches (design steering sections 5 and 6). Glow follows the real candle state through :has(). */
+.niche::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 0.375rem;
+  margin-top: 1.5rem;
+  background-color: var(--color-muted-blue);
+  border-top: 1px solid rgb(185 138 69 / 0.4);
+  border-radius: 2px;
+  box-shadow: 0 14px 22px -14px rgb(0 0 0 / 0.8);
+}
+.niche-alcove {
+  transition:
+    box-shadow var(--duration-candle) ease-in-out,
+    border-color var(--duration-candle) ease-in-out;
+}
+.niche:has([data-state="Pale_Flame"]) .niche-alcove {
+  border-color: rgb(181 189 204 / 0.55);
+  box-shadow: 0 0 44px -14px rgb(181 189 204 / 0.3);
+}
+.niche:has([data-state="Golden_Flame"]) .niche-alcove {
+  border-color: rgb(185 138 69 / 0.8);
+  box-shadow: 0 0 56px -12px rgb(232 185 110 / 0.38);
+}
+.niche-link:hover .niche-name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/*
+ * Candle (design steering section 7). One fade on a state change, no looping animation.
+ * Unlit: wick only. Pale: small cool flame and halo. Golden: full amber flame, core and warm halo.
+ * Gold and amber appear only on the golden state (remembrance).
+ */
+.candle-flame-group {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scale(0.7);
+  transition:
+    opacity var(--duration-candle) ease-in-out,
+    transform var(--duration-candle) ease-in-out;
+}
+.candle-flame,
+.candle-core,
+.candle-halo-pale,
+.candle-halo-gold,
+.candle-wax-glow {
+  opacity: 0;
+  transition: opacity var(--duration-candle) ease-in-out;
+}
+.candle-flame {
+  fill: #dfe4ee;
+  transition:
+    opacity var(--duration-candle) ease-in-out,
+    fill var(--duration-candle) ease-in-out;
+}
+.candle-wax {
+  fill: var(--color-memory-paper);
+  opacity: 0.4;
+  transition: opacity var(--duration-candle) ease-in-out;
+}
+.candle-wick {
+  stroke: var(--color-muted-silver);
+  opacity: 0.8;
+}
+.candle-base {
+  fill: var(--color-candle-gold);
+  opacity: 0.55;
+}
+.candle[data-state="Pale_Flame"] .candle-flame {
+  opacity: 0.85;
+}
+.candle[data-state="Pale_Flame"] .candle-halo-pale {
+  opacity: 0.35;
+}
+.candle[data-state="Pale_Flame"] .candle-wax {
+  opacity: 0.65;
+}
+.candle[data-state="Golden_Flame"] .candle-flame-group {
+  transform: scale(1);
+}
+.candle[data-state="Golden_Flame"] .candle-flame {
+  opacity: 1;
+  fill: var(--color-soft-amber);
+}
+.candle[data-state="Golden_Flame"] .candle-core {
+  opacity: 0.9;
+}
+.candle[data-state="Golden_Flame"] .candle-halo-gold {
+  opacity: 0.5;
+}
+.candle[data-state="Golden_Flame"] .candle-wax {
+  opacity: 1;
+}
+.candle[data-state="Golden_Flame"] .candle-wax-glow {
+  opacity: 0.3;
+}
+.candle[data-state="Golden_Flame"] .candle-base {
+  opacity: 0.9;
+}
+@media (prefers-reduced-motion: reduce) {
+  .candle-flame-group,
+  .candle-flame,
+  .candle-core,
+  .candle-halo-pale,
+  .candle-halo-gold,
+  .candle-wax,
+  .candle-wax-glow,
+  .niche-alcove,
+  .photo-print img {
+    transition-duration: 0ms !important;
+  }
+}
