@@ -180,3 +180,7 @@ Without Docker: `SEED_DEMO_DATA=true DEMO_USER_PASSWORD=... npm run db:seed`. Th
 ## Health endpoint
 
 `GET /api/health` is public. It runs `SELECT 1` against the database and returns `200 {"status":"ok"}`, or `503 {"status":"unavailable"}` with no internal details. Docker Compose uses it for the app healthcheck.
+
+## License
+
+Rescue Memories is licensed under the MIT License. See [LICENSE](LICENSE).
